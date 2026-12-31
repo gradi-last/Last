@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Last</title>
+<link rel="manifest" href="manifest.json">
+<meta name="claude:search" content="Last raconte l’histoire d’une personne ou d’un objet à partir de son nom et d’une date, avec des sources, puis répond aux questions. Application en français.">
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{--table:#6b5037;--ink:#35230f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--table:#1d150e}}
+:root[data-theme=dark]{color-scheme:dark;--table:#1d150e}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--table);color:var(--ink);font:17px/1.65 Literata,Georgia,serif}
+main{max-width:620px;margin:auto;padding:12px 12px 40px}
+.sheet{position:relative;padding:28px 22px;border-radius:6px 14px 8px 16px;background:radial-gradient(circle at 18% 12%,#a8762c33,transparent 25%),radial-gradient(circle at 85% 70%,#8a5a1c38,transparent 22%),radial-gradient(ellipse at center,#f6e7bd 45%,#dfc283 82%,#a87b3c);box-shadow:0 10px 30px #0008,inset 0 0 40px #6b3f0e99}
+h1{font:600 72px/1 "Pirata One",Georgia,serif;text-align:center;margin:0 0 8px}
+label{display:block;margin-top:16px;font-style:italic}
+input{width:100%;font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:2px solid #6b4a20;padding:8px 2px}
+input::placeholder{color:#35230f99}
+button{font:600 18px Literata,Georgia,serif;border:0;border-radius:10px;padding:12px 18px;color:#fff;background:#1f46b8;cursor:pointer;margin-top:18px}
+button.wide{width:100%}button.red{background:#a81f17}button.green{background:#1d7a3b;margin:0 0 10px}
+button.link{background:none;color:var(--ink);text-decoration:underline;padding:4px 0;margin:4px 0;font-size:16px;display:block;text-align:left}
+button:disabled{opacity:.5}:focus-visible{outline:3px solid #1f46b8;outline-offset:2px}
+.row{display:flex;gap:12px}.row button{flex:1}
+.text{white-space:pre-wrap;overflow-wrap:anywhere}
+a{display:block;color:#1f3a8f;font-size:14px;overflow-wrap:anywhere}
+#white{position:fixed;inset:0;background:#fff;color:#000;display:grid;place-items:center;z-index:9;font:900 min(27vw,200px)/1 Arial Black,Arial,sans-serif;animation:fade .4s}
+#white span{animation:grow 1.2s ease-out both}
+@keyframes fade{from{opacity:0}}@keyframes grow{from{transform:scale(.4);opacity:0}}
+a.green{display:inline-block;background:#1d7a3b;color:#fff;font:600 18px Literata,Georgia,serif;text-decoration:none;border-radius:10px;padding:12px 18px;margin-bottom:10px}
+#fire{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<main>
+<button class="green" id="music">♫ Ma playlist</button>
+<div id="musicBox" class="sheet" hidden style="margin-bottom:10px">
+<a class="green" href="https://open.spotify.com/collection/playlists" target="_blank" rel="noopener">Spotify</a>
+<label for="songs">Music Player : choisissez vos chansons du téléphone</label><input id="songs" type="file" accept="audio/*" multiple>
+<p id="song"></p><audio id="player" controls hidden style="width:100%"></audio>
+<a class="green" href="https://music.youtube.com/library/playlists" target="_blank" rel="noopener">YouTube Music</a>
+<a class="green" href="https://www.deezer.com/" target="_blank" rel="noopener">Deezer</a>
+<a class="green" href="https://audiomack.com/library" target="_blank" rel="noopener">Audiomack</a>
+</div>
+<div class="sheet" id="sheet">
+<h1>Last</h1>
+<section id="login">
+<p>Inscrivez-vous pour garder vos discussions sur cet appareil.</p>
+<label for="first">Prénom</label><input id="first">
+<label for="last">Nom</label><input id="last">
+<label for="contact">E-mail ou numéro</label><input id="contact">
+<button class="wide" id="join">Commencer</button>
+</section>
+<section id="home" hidden>
+<p id="hello"></p>
+<label for="name">Nom de la personne ou de l’objet</label><input id="name" placeholder="Écrivez ici…">
+<label for="date">Date</label><input id="date" placeholder="Exemple : 1918">
+<button class="wide" id="go">Last</button>
+<div id="history"></div>
+</section>
+<section id="read" hidden>
+<p><strong id="title"></strong></p>
+<div class="text" id="storyText"></div><div id="storySrc"></div>
+<div class="row" id="end" hidden><button class="red" id="burn">End</button><button id="askBtn">Ask</button></div>
+<div id="ask" hidden>
+<div id="chat"></div>
+<label for="question">Votre question</label><input id="question" placeholder="Que voulez-vous savoir ?">
+<button class="wide" id="send">Poser la question</button>
+</div>
+</section>
+<p id="status" role="status"></p>
+</div>
+</main>
+<canvas id="fire" hidden></canvas>
+<div id="white" hidden><span>LAST</span></div>
+<script>
+const $=id=>document.getElementById(id);
+const RULES="Tu es Last. Réponds en français, en texte simple sans Markdown. Utilise la recherche web. Ne donne que des faits établis, n'invente rien. Sépare clairement les faits des légendes. Si une information est inconnue ou incertaine, dis-le. Pour une personne privée (non publique), refuse de rassembler des informations sur elle.";
+let sample=null,cur=null;
+function links(box,list){box.textContent="";(list||[]).forEach(s=>{if(!/^https:\/\//.test(s.url))return;const a=document.createElement("a");a.href=s.url;a.target="_blank";a.rel="noopener";a.textContent="Source : "+s.title;box.append(a)})}
+async function wiki(q){
+  const r=await fetch("https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=extracts&explaintext=1&gsrsearch="+encodeURIComponent(q));
+  if(!r.ok)throw 0;
+  const p=Object.values((await r.json()).query?.pages||{})[0];
+  return p&&{title:p.title,text:p.extract,url:"https://fr.wikipedia.org/?curid="+p.pageid};
+}
+async function answer(out,src,subject,question){
+  $("go").disabled=$("send").disabled=true;$("status").textContent="Recherche en cours…";
+  try{
+    const w=await wiki(subject.replace(/ \([^)]*\)$/,""));
+    if(!w){$("status").textContent="Aucun article trouvé. Vérifiez le nom.";return null}
+    let t;
+    if(question){
+      const words=question.toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter(x=>x.length>3);
+      const best=w.text.split("\n").filter(x=>x.length>60).map(x=>[words.filter(m=>x.toLowerCase().includes(m.slice(0,6))).length,x]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,2);
+      t=best.length?"Passages de Wikipédia liés à votre question :\n\n"+best.map(x=>x[1]).join("\n\n"):"Je n’ai pas trouvé de réponse dans l’article.";
+    }else t=w.title+"\n\n"+w.text.slice(0,5000)+(w.text.length>5000?"…":"");
+    out.textContent=t;links(src,[{url:w.url,title:"Wikipédia, "+w.title+" (CC BY-SA)"}]);$("status").textContent="";return t;
+  }catch(e){$("status").textContent="Vérifiez votre connexion internet et réessayez.";return null}
+  finally{$("go").disabled=$("send").disabled=false}
+}
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){$("status").textContent="Impossible d’enregistrer sur cet appareil."}};
+let user=load("last_user",null),saved=load("last_talks",[]);
+function show(id){["login","home","read"].forEach(v=>$(v).hidden=v!==id);$("status").textContent="";scrollTo(0,0)}
+function home(){
+  $("hello").textContent="Bonjour "+user.first+", quelle histoire voulez-vous ?";
+  const h=$("history");h.textContent=saved.length?"Mes discussions :":"";
+  saved.forEach(d=>{const b=document.createElement("button");b.className="link";b.textContent=d.subject;b.onclick=()=>open_(d);h.append(b)});
+  show("home");
+}
+function addTurn(q){
+  const head=document.createElement("p"),out=document.createElement("div"),src=document.createElement("div");
+  head.style.fontWeight="600";head.textContent=q;out.className="text";$("chat").append(head,out,src);return{out,src};
+}
+function open_(d){
+  cur=d;show("read");$("title").textContent=d.subject;$("storyText").textContent=d.story;links($("storySrc"),d.sources);
+  $("chat").textContent="";d.turns.forEach(t=>{const x=addTurn(t.q);x.out.textContent=t.r;links(x.src,t.sources)});
+  $("end").hidden=!d.story;$("ask").hidden=!d.turns.length;
+}
+const sourcesOf=box=>[...box.querySelectorAll("a")].map(a=>({url:a.href,title:a.textContent.replace("Source : ","")}));
+$("join").onclick=()=>{
+  const u={first:$("first").value.trim(),last:$("last").value.trim(),contact:$("contact").value.trim()};
+  if(!u.first||!u.last||!u.contact){$("status").textContent="Remplissez les trois champs.";return}
+  user=u;home();save("last_user",u);
+};
+$("go").onclick=async()=>{
+  const n=$("name").value.trim(),date=$("date").value.trim();
+  if(!n){$("status").textContent="Écrivez d’abord un nom.";return}
+  const d={subject:n+(date?" ("+date+")":""),story:"",sources:[],turns:[]};
+  $("white").hidden=false;
+  setTimeout(()=>$("white").hidden=true,3500);
+  open_(d);
+  const t=await answer($("storyText"),$("storySrc"),d.subject);
+  if(!t){$("end").hidden=false;$("askBtn").hidden=true;return}
+  $("askBtn").hidden=false;d.story=t;d.sources=sourcesOf($("storySrc"));$("end").hidden=false;
+  saved=[d,...saved].slice(0,20);save("last_talks",saved);
+};
+$("askBtn").onclick=()=>{$("ask").hidden=false;$("question").focus()};
+const FS=`precision mediump float;uniform vec2 R;uniform float T,E,K;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.1;a*=.5;}return v;}
+void main(){
+ vec2 u=gl_FragCoord.xy/R;vec2 p=vec2(u.x*R.x/R.y*7.,u.y*5.);
+ vec2 w=vec2(fbm(p+vec2(0,-T*2.5)),fbm(p+vec2(5,-T*3.)))-.5;
+ float g=fbm(vec2(p.x*1.3,p.y*.7-T*3.5)+w*2.2);
+ float d=u.y-E-w.x*.08;
+ float f=clamp((g-.5)*3.2+.75-max(d,0.)/.34,0.,1.);
+ f*=smoothstep(-.22,0.,d)*K;
+ vec3 c=mix(vec3(.55,.03,0),vec3(1,.42,0),smoothstep(.1,.5,f));
+ c=mix(c,vec3(1,.8,.12),smoothstep(.45,.75,f));c=mix(c,vec3(1,.97,.7),smoothstep(.78,1.,f));
+ float s=step(.985,n(vec2(p.x*9.,p.y*9.-T*14.)))*step(0.,d)*(1.-smoothstep(.2,.6,d))*K;
+ float a=clamp(smoothstep(.02,.4,f)+s,0.,1.);
+ float dim=.85*K*(1.-smoothstep(-.05,.3,d));
+ gl_FragColor=vec4(mix(c,vec3(1,.7,.2),s)*a,a+dim*(1.-a));
+}`;
+function burnSheet(done){
+  const el=$("sheet"),c=$("fire"),gl=c.getContext("webgl");
+  if(!gl){done();return}
+  c.hidden=false;c.width=innerWidth;c.height=innerHeight;gl.viewport(0,0,c.width,c.height);
+  const pr=gl.createProgram();
+  [[gl.VERTEX_SHADER,"attribute vec2 v;void main(){gl_Position=vec4(v,0,1);}"],[gl.FRAGMENT_SHADER,FS]].forEach(([k,src])=>{const x=gl.createShader(k);gl.shaderSource(x,src);gl.compileShader(x);gl.attachShader(pr,x)});
+  gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){c.hidden=true;done();return}
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  const U=n=>gl.getUniformLocation(pr,n),R=U("R"),T=U("T"),E=U("E"),K=U("K");
+  const r=el.getBoundingClientRect(),H=c.height,from=Math.min(r.bottom,H),to=Math.max(r.top,0)-40;
+  let start;el.style.pointerEvents="none";
+  function frame(now){
+    start=start||now;const t=(now-start)/1000,p=Math.min(t/4,1),y=from+(to-from)*p,b=el.getBoundingClientRect();
+    let pts="0px -50px,"+b.width+"px -50px";
+    for(let i=24;i>=0;i--)pts+=","+b.width*i/24+"px "+(y-b.top+Math.sin(i*2.3+t*5)*12+Math.sin(i*5.1)*9)+"px";
+    el.style.clipPath="polygon("+pts+")";el.style.filter="sepia("+p+") brightness("+(1-p*.5)+")";
+    gl.uniform2f(R,c.width,H);gl.uniform1f(T,t);gl.uniform1f(E,1-y/H);
+    gl.uniform1f(K,Math.min(t*2,1)*Math.min(Math.max(5-t,0),1));
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    if(t<5)requestAnimationFrame(frame);
+    else{c.hidden=true;el.style.clipPath=el.style.filter=el.style.pointerEvents="";done()}
+  }
+  requestAnimationFrame(frame);
+}
+$("burn").onclick=()=>{
+  $("burn").disabled=true;
+  burnSheet(()=>{$("burn").disabled=false;$("name").value=$("date").value="";home()});
+};
+$("send").onclick=async()=>{
+  const q=$("question").value.trim(),d=cur;if(!q)return;
+  const x=addTurn(q);$("burn").disabled=true;
+  const t=await answer(x.out,x.src,d.subject,q);
+  $("burn").disabled=false;
+  if(t){d.turns.push({q,r:t,sources:sourcesOf(x.src)});save("last_talks",saved);$("question").value=""}
+};
+if(user)home();
+$("music").onclick=()=>{$("musicBox").hidden=!$("musicBox").hidden};
+let list=[],k=0;
+function play(i){k=i;const a=$("player");URL.revokeObjectURL(a.src);a.src=URL.createObjectURL(list[i]);a.hidden=false;$("song").textContent=list[i].name;a.play().catch(()=>{})}
+$("songs").onchange=e=>{list=[...e.target.files];if(list.length)play(0)};
+$("player").onended=()=>{if(list.length)play((k+1)%list.length)};
+$("player").onerror=()=>{$("song").textContent="Impossible de lire ce fichier."};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
